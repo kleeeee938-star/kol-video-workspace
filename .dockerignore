@@ -1,0 +1,9 @@
+app/data/
+blogger-distiller/
+.git/
+__pycache__/
+*.pyc
+.env
+feishu_qr.png
+.codebuddy/
+*.log

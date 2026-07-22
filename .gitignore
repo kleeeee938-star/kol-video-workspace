@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# 环境变量（不入库）
+.env
+
+# 运行时数据（持久卷内容不入库）
+app/data/
+
+# blogger-distiller 子项目（构建时 clone，不入主库）
+blogger-distiller/
+
+# 其他
+.DS_Store
+*.log
+feishu_qr.png
+.codebuddy/

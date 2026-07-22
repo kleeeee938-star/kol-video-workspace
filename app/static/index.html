@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KOL 视频生产工作区</title>
+  <link rel="stylesheet" href="/static/styles.css?v=__STATIC_VERSION__">
+</head>
+<body>
+  <div class="space-backdrop" aria-hidden="true"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span></div>
+  <div id="authGate" class="auth-gate">
+    <section class="auth-panel" aria-labelledby="authTitle">
+      <div class="brand-mark">KV</div>
+      <p class="system-label">KOL VIDEO WORKSPACE · PRIVATE INSTANCE</p>
+      <h1 id="authTitle">建立内容生产秩序</h1>
+      <p id="authHint" class="muted">正在检查工作区状态…</p>
+      <div id="authModeSwitch" class="auth-mode-switch" hidden><button id="authLoginMode" class="active" type="button">登录</button><button id="authRegisterMode" type="button">注册账号</button></div>
+      <form id="authForm" class="stack">
+        <label>用户名<input id="authUsername" autocomplete="username" required></label>
+        <label id="displayNameField" hidden>显示名称<input id="authDisplayName" autocomplete="name"></label>
+        <label>密码<input id="authPassword" type="password" autocomplete="current-password" required></label>
+        <label id="passwordConfirmationField" hidden>确认密码<input id="authPasswordConfirmation" type="password" autocomplete="new-password"></label>
+        <label id="registrationTokenField" hidden>团队注册码<input id="authRegistrationToken" type="password" autocomplete="off"></label>
+        <label id="setupTokenField" hidden>一次性设置口令<input id="authSetupToken" type="password"></label>
+        <button id="authSubmit" class="button primary" type="submit">登录</button>
+      </form>
+      <div id="authError" class="notice error" hidden></div>
+    </section>
+  </div>
+
+  <div id="appShell" class="app-shell" hidden>
+    <aside class="sidebar">
+      <div class="sidebar-brand"><span class="brand-mark small">KV</span><div><strong>KOL 工作区</strong><small class="system-label">单实例 · 私有数据</small></div></div>
+      <nav class="nav-list" aria-label="主导航">
+        <button class="nav-item active" data-page="products"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"></path><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg><span>产品库</span></button>
+        <button class="nav-item" data-page="viral"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"></path></svg><span>爆文库</span></button>
+        <button class="nav-item" data-page="bloggers"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="8" r="5"></circle><path d="M2 21a8 8 0 0 1 11.1-7.4"></path><circle cx="18" cy="18" r="3"></circle><path d="m22 22-1.9-1.9"></path></svg><span>博主库</span></button>
+        <button class="nav-item" data-page="projects"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="7" rx="2"></rect><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><path d="M12 12h.01"></path><path d="M2 12a18 18 0 0 0 20 0"></path></svg><span>合作项目</span></button>
+      </nav>
+      <div class="sidebar-foot">
+        <button id="feishuButton" class="text-button">绑定飞书</button>
+        <button id="exportWorkspaceButton" class="text-button" hidden>导出工作区</button>
+        <button id="usersButton" class="text-button" hidden>成员管理</button>
+        <div class="identity"><span id="identityName">—</span><small id="identityRole">—</small></div>
+        <button id="logoutButton" class="text-button danger">退出登录</button>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <div id="globalNotice" class="notice" role="status" aria-live="polite" hidden></div>
+
+      <section id="page-products" class="page active">
+        <header class="page-header"><div><p class="eyebrow">PRODUCT LIBRARY</p><h2>产品库</h2><p>沉淀可核验卖点、证据与表达边界。</p></div><button id="newProductButton" class="button primary asset-edit">新建产品 Brief</button></header>
+        <div class="split-view">
+          <section class="list-pane"><div class="pane-title"><strong>全部产品</strong><span id="productCount">0</span></div><div id="productList" class="record-list"></div></section>
+          <section class="editor-pane">
+            <form id="productForm" class="editor-form">
+              <input id="productId" type="hidden">
+              <div class="form-heading"><div><span class="status-line" id="productStatus">新建</span><h3 id="productFormTitle">产品 Brief</h3></div><div class="button-row"><button id="deleteProductButton" class="button secondary danger asset-edit" type="button">删除</button><button class="button primary asset-edit" type="submit">保存 Brief</button></div></div>
+              <div class="field-grid two"><label>产品名称<input id="productName" required></label><label>品牌<input id="productBrand"></label><label>型号<input id="productModel"></label><label>目标人群<input id="productAudience"></label></div>
+              <label>核心卖点（每行一条）<textarea id="productSellingPoints" rows="5"></textarea></label>
+              <label>证据来源（每行一条）<textarea id="productEvidence" rows="4"></textarea></label>
+              <label>禁止表达（每行一条）<textarea id="productProhibited" rows="4"></textarea></label>
+              <label>完整 Brief 正文（策略和脚本生成读取）<textarea id="productBriefContent" rows="12"></textarea></label>
+              <label>内部备注（不替代 Brief）<textarea id="productNotes" rows="5"></textarea></label>
+            </form>
+            <div class="import-strip asset-edit"><strong>导入完整 Brief</strong><input id="productFile" type="file" accept=".txt,.md,.docx,.pdf,.html,.htm"><button id="productFileButton" class="button secondary">上传文档</button><input id="productFeishuUrl" placeholder="粘贴飞书 Docx / Wiki 链接"><button id="productFeishuButton" class="button secondary">从飞书导入</button></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="page-viral" class="page">
+        <header class="page-header"><div><p class="eyebrow">VIRAL ANALYSIS</p><h2>爆文库</h2><p>先保存原始素材，再明确触发拆解；公式批准后才进入公共库。</p></div><button id="newViralButton" class="button primary asset-edit">导入一篇爆文</button></header>
+        <div class="split-view">
+          <section class="list-pane"><div class="pane-title"><strong>爆文记录</strong><span id="viralCount">0</span></div><div id="viralList" class="record-list"></div></section>
+          <section class="editor-pane">
+            <form id="viralForm" class="editor-form">
+              <input id="viralId" type="hidden">
+              <div class="form-heading"><div><span id="viralStatus" class="status-line">草稿</span><h3>爆文素材</h3></div><div class="button-row"><button id="clearViralButton" class="button secondary asset-edit" type="button">清空录入</button><button id="deleteViralButton" class="button secondary danger asset-edit" type="button">删除</button><button class="button secondary asset-edit" type="submit">保存素材</button><button id="analyzeViralButton" class="button primary asset-edit" type="button">开始拆解</button></div></div>
+              <div class="field-grid two"><label>标题<input id="viralTitle" required></label><label>平台<select id="viralPlatform"><option value="xiaohongshu">小红书</option><option value="douyin">抖音</option><option value="other">其他</option></select></label></div>
+              <label>来源链接（只记录，不自动抓取）<input id="viralSourceUrl" type="url"></label>
+              <label>正文<textarea id="viralContent" rows="10" required></textarea></label>
+              <label>口播 / 字幕<textarea id="viralTranscript" rows="6"></textarea></label>
+              <section class="analysis-block report-panel"><div class="report-panel-head"><div><h4>拆解报告</h4><p>以可读结构呈现；可对整份或某一段提出修改。</p></div><div class="button-row"><a id="viralReportDownload" class="button secondary" hidden>下载当前报告</a><a id="viralReportSourceDownload" class="button secondary" hidden>下载原始底稿</a><button class="button secondary asset-edit" type="button" data-report-feedback="viral">反馈并修改</button></div></div><div id="viralReport" class="report-reader muted">尚未拆解</div></section>
+              <div class="analysis-block"><div class="pane-title"><strong>候选公式</strong><span>需人工批准</span></div><div id="formulaCandidates" class="candidate-list"></div></div>
+            </form>
+            <div class="import-strip import-panel asset-edit"><strong>导入爆文或已有拆解报告</strong><div class="field-grid two"><label>内容类型<select id="viralImportKind"><option value="raw">原始爆文</option><option value="report">已有拆解报告</option></select></label><label>入库方式<select id="viralApprovalMode"><option value="draft">可编辑草稿</option><option value="approved">直接批准</option></select></label></div><input id="viralFile" type="file" accept=".txt,.md,.docx,.pdf,.html,.htm"><button id="viralFileButton" class="button secondary">上传并入库</button><textarea id="viralPasteReport" rows="5" placeholder="也可以直接粘贴已有拆解报告"></textarea><button id="viralPasteButton" class="button secondary">规范解析并入库</button><input id="viralFeishuUrl" placeholder="粘贴飞书 Docx / Wiki 链接"><button id="viralFeishuButton" class="button secondary">从飞书导入</button></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="page-bloggers" class="page">
+        <header class="page-header"><div><p class="eyebrow">CREATOR PERSONAS</p><h2>博主库</h2><p>提交主页链接或小红书 ID，系统自动采集公开内容并蒸馏。</p></div><button id="newBloggerButton" class="button primary asset-edit">新建博主</button></header>
+        <div class="split-view">
+          <section class="list-pane"><div class="pane-title"><strong>博主资产</strong><span id="bloggerCount">0</span></div><div id="bloggerList" class="record-list"></div></section>
+          <section class="editor-pane">
+            <section id="distillationTaskCenter" class="task-center asset-edit" aria-labelledby="distillationTaskTitle">
+              <div class="task-center-head"><div><span class="status-line">后台任务</span><h3 id="distillationTaskTitle">蒸馏任务</h3></div><small>刷新或重新登录后仍可查看</small></div>
+              <div id="distillationJobs" class="distillation-jobs"><p class="muted">正在读取任务记录…</p></div>
+              <details id="distillationRecovery" class="advanced-block"><summary>恢复 Volume 中的历史蒸馏产物</summary><div class="recovery-head"><p class="field-note">只恢复已存在的报告或详情，不会调用 TikHub。</p><button id="scanDistillationArtifacts" class="button secondary" type="button">检查可恢复产物</button></div><div id="distillationArtifacts" class="distillation-artifacts"><p class="muted">尚未检查。</p></div></details>
+            </section>
+            <form id="bloggerForm" class="editor-form">
+              <input id="bloggerId" type="hidden">
+              <div class="form-heading"><div><span id="bloggerStatus" class="status-line">草稿</span><h3>自动博主蒸馏</h3></div><div class="button-row"><button id="deleteBloggerButton" class="button secondary danger asset-edit" type="button">删除</button><button class="button secondary asset-edit" type="submit">保存修改</button><button id="approveBloggerButton" class="button dark asset-edit" type="button">批准入库</button></div></div>
+              <div class="field-grid two"><label>博主名称（可留空）<input id="bloggerName" placeholder="蒸馏后自动识别"></label><label>平台<select id="bloggerPlatform"><option value="xiaohongshu">小红书</option><option value="douyin">抖音</option><option value="other">其他</option></select></label></div>
+              <div class="field-grid two"><label>主页链接（主要输入）<input id="bloggerProfileUrl" type="url" placeholder="https://www.xiaohongshu.com/user/profile/..."></label><label>小红书 ID<input id="bloggerXhsId" placeholder="可与主页链接同时填写"></label></div>
+              <div class="distill-controls"><label>蒸馏数量<select id="bloggerDistillCount"><option value="30" selected>30 条</option><option value="50">50 条</option><option value="80">80 条</option></select></label><label>采集模式<select id="bloggerCollectionMode"><option value="economy" selected>省额度（推荐）</option><option value="deep">深度采集</option></select></label><label class="check-label"><input id="bloggerWhisper" type="checkbox">提取视频口播（Whisper）</label><button id="distillBloggerButton" class="button primary asset-edit" type="button">开始自动蒸馏</button></div>
+              <details class="advanced-block"><summary>高级采集选项</summary><label class="check-label"><input id="bloggerRefreshPublicContent" type="checkbox">忽略已有缓存，刷新公开内容（会产生新的 TikHub 请求）</label></details>
+              <p id="distillationCostNote" class="field-note">省额度模式严格按所选条数采集，不抓独立评论、不补调非核心字段；条数不等于 TikHub 请求次数。</p>
+              <p id="distillationEstimate" class="estimate-note" role="status" aria-live="polite">正在估算请求预算…</p>
+              <div id="distillProgress" class="notice distill-progress" role="status" aria-live="polite" hidden></div>
+              <details class="advanced-block"><summary>备用：手工内容样本</summary><label>不同样本以空行和 --- 分隔<textarea id="bloggerSamples" data-autogrow rows="3"></textarea></label></details>
+              <label>人设总结<textarea id="bloggerPersona" data-autogrow rows="3"></textarea></label>
+              <div class="field-grid two"><label>表达规则（每行一条）<textarea id="bloggerStyleRules" data-autogrow rows="3"></textarea></label><label>禁止模仿（每行一条）<textarea id="bloggerProhibited" data-autogrow rows="3"></textarea></label></div>
+              <section class="report-panel"><div class="report-panel-head"><div><h4>完整蒸馏报告</h4><p>展示最终报告；原始蒸馏底稿不直接混入阅读内容。</p></div><div class="button-row"><a id="bloggerReportDownload" class="button secondary" hidden>下载当前报告</a><a id="bloggerReportSourceDownload" class="button secondary" hidden>下载原始底稿</a><button class="button secondary asset-edit" type="button" data-report-feedback="blogger">反馈并修改</button></div></div><div id="bloggerReportReader" class="report-reader muted">尚未生成报告</div><details class="advanced-block asset-edit"><summary>手工编辑报告正文</summary><label>正文<textarea id="bloggerReport" data-autogrow rows="4"></textarea></label></details></section>
+            </form>
+            <div class="import-strip import-panel asset-edit"><strong>已有蒸馏报告直接入库</strong><label>入库方式<select id="bloggerApprovalMode"><option value="draft">可编辑草稿</option><option value="approved">直接批准</option></select></label><input id="bloggerFile" type="file" accept=".txt,.md,.docx,.pdf,.html,.htm"><button id="bloggerFileButton" class="button secondary">上传报告并解析</button><textarea id="bloggerPasteReport" rows="5" placeholder="粘贴在其他地方完成的蒸馏报告"></textarea><button id="bloggerPasteButton" class="button secondary">规范解析并入库</button><input id="bloggerFeishuUrl" placeholder="粘贴飞书 Docx / Wiki 链接"><button id="bloggerFeishuButton" class="button secondary">从飞书导入</button></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="page-projects" class="page">
+        <header class="page-header"><div><p class="eyebrow">COLLABORATION PROJECTS</p><h2>合作项目</h2><p>产品、公式与博主人设在策略阶段汇合；每一步都可人工修改。</p></div><button id="newProjectButton" class="button primary">新建合作项目</button></header>
+        <div class="split-view project-view">
+          <section class="list-pane"><div class="pane-title"><strong>项目列表</strong><span id="projectCount">0</span></div><div id="projectList" class="record-list"></div></section>
+          <section class="editor-pane">
+            <form id="projectForm" class="editor-form">
+              <input id="projectId" type="hidden">
+              <div class="form-heading"><div><span id="projectStatus" class="status-line">新项目</span><h3>项目工作区</h3></div><button class="button secondary" type="submit">保存项目</button></div>
+              <div class="field-grid two"><label>项目名称<input id="projectName" required></label><label>产品<select id="projectProduct" required></select></label><label>博主人设<select id="projectBlogger"><option value="">暂不选择</option></select></label></div>
+              <fieldset class="formula-picker"><legend>爆文内容公式（可多选）</legend><p class="field-note">公式是从已批准爆文中提炼的标题结构、开头钩子、叙事结构或 CTA 规律；产品 Brief 不会出现在这里。</p><div id="projectFormulaChoices" class="formula-choice-list"></div><p id="projectFormulaSelection" class="field-note" aria-live="polite">尚未选择爆文公式</p></fieldset>
+              <label>合作要求<textarea id="projectBrief" rows="5"></textarea></label>
+            </form>
+            <section class="stage"><div class="stage-head"><div><span>阶段一</span><h4>合作策略</h4></div><div class="button-row"><button id="generateStrategyButton" class="button secondary">生成策略</button><button id="saveStrategyButton" class="button secondary">保存修改</button><button id="confirmStrategyButton" class="button dark">确认策略</button></div></div><textarea id="projectStrategy" rows="10" placeholder="策略生成后可在这里人工修改"></textarea></section>
+            <section class="stage"><div class="stage-head"><div><span>阶段二</span><h4>结构化分镜</h4></div><div class="button-row"><button id="generateScriptButton" class="button primary">生成脚本</button><button id="saveScriptButton" class="button secondary">保存分镜</button><button id="approveScriptButton" class="button dark">批准脚本</button></div></div><div id="sceneEditor" class="scene-editor"><p class="muted">确认策略后生成分镜。</p></div><div class="export-row"><button class="button secondary export-script" data-format="docx">导出 Word</button><button class="button secondary export-script" data-format="pdf">导出 PDF</button><button class="button secondary export-script" data-format="xlsx">导出 Excel</button></div></section>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="usersDialog" class="dialog"><div class="dialog-head"><div><p class="eyebrow">ACCESS CONTROL</p><h3>成员管理</h3></div><button id="closeUsersButton" class="icon-button" aria-label="关闭">×</button></div><form id="userForm" class="field-grid four"><label>用户名<input id="newUsername" required></label><label>显示名称<input id="newDisplayName"></label><label>初始密码<input id="newUserPassword" type="password" minlength="10" required></label><label>确认初始密码<input id="newUserPasswordConfirmation" type="password" minlength="10" required></label><label>角色<select id="newUserRole"><option value="project_member">项目成员</option><option value="editor">编辑</option><option value="admin">管理员</option></select></label><button class="button primary" type="submit">创建成员</button></form><div id="userList" class="record-list user-list"></div><form id="resetPasswordForm" class="stack reset-password-form" hidden><input id="resetPasswordUserId" type="hidden"><strong id="resetPasswordTarget">重置成员密码</strong><label>新密码<input id="resetPasswordValue" type="password" minlength="10" autocomplete="new-password" required></label><label>确认新密码<input id="resetPasswordConfirmation" type="password" minlength="10" autocomplete="new-password" required></label><div class="button-row"><button class="button primary" type="submit">确认重置密码</button><button id="cancelResetPasswordButton" class="button secondary" type="button">取消</button></div></form></dialog>
+  <script src="/static/app.js?v=__STATIC_VERSION__" defer></script>
+</body>
+</html>

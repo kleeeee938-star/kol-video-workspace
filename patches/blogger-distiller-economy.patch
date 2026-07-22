@@ -1,0 +1,333 @@
+diff --git a/scripts/crawl_douyin.py b/scripts/crawl_douyin.py
+index 6b2ad33..0252af1 100644
+--- a/scripts/crawl_douyin.py
++++ b/scripts/crawl_douyin.py
+@@ -440,7 +440,7 @@ def fetch_video_comments_batch(details, client, max_comments_per_video=20):
+ # ----------------------------------------------------------
+ # 主流程
+ # ----------------------------------------------------------
+-def crawl_douyin(keyword=None, user_id=None, output_dir=None, token=None, max_videos=50, transcript=False):
++def crawl_douyin(keyword=None, user_id=None, output_dir=None, token=None, max_videos=50, transcript=False, economy=False, request_budget=0, audit_file=None):
+     """
+     完整爬取一个抖音博主的全量作品数据。
+ 
+@@ -454,7 +454,7 @@ def crawl_douyin(keyword=None, user_id=None, output_dir=None, token=None, max_vi
+     Returns:
+         dict — { profile, videos_list, details, nickname, user_id }
+     """
+-    client = TikHubClient(token=token, platform="douyin")
++    client = TikHubClient(token=token, platform="douyin", economy=economy, request_budget=request_budget, audit_file=audit_file)
+ 
+     nickname = keyword or ""
+ 
+@@ -536,7 +536,9 @@ def crawl_douyin(keyword=None, user_id=None, output_dir=None, token=None, max_vi
+     details = get_all_video_details(client, videos, output_dir, nickname, on_detail_ready=transcript_callback)
+ 
+     # 采集评论
+-    details, comments_fetched = fetch_video_comments_batch(details, client)
++    comments_fetched = 0
++    if not economy:
++        details, comments_fetched = fetch_video_comments_batch(details, client)
+ 
+     # 落盘（含转写结果）
+     details_path = os.path.join(output_dir, f"{safe_name}_videos_details.json")
+@@ -575,6 +577,9 @@ if __name__ == "__main__":
+     parser.add_argument("--token", help="TikHub API Token")
+     parser.add_argument("--max-videos", type=int, default=50, help="最大爬取视频数（默认50）")
+     parser.add_argument("--transcript", action="store_true", help="开启视频口播转写（需要 Whisper）")
++    parser.add_argument("--economy", action="store_true", help="省额度模式：不调用独立评论端点")
++    parser.add_argument("--request-budget", type=int, default=0, help="TikHub HTTP 请求硬预算，0 表示不限制")
++    parser.add_argument("--audit-file", help="写入请求数量与分项统计的 JSON 文件")
+     args = parser.parse_args()
+ 
+     if not args.keyword and not args.user_id:
+@@ -594,6 +599,9 @@ if __name__ == "__main__":
+         token=token,
+         max_videos=args.max_videos,
+         transcript=args.transcript,
++        economy=args.economy,
++        request_budget=args.request_budget,
++        audit_file=args.audit_file,
+     )
+     elapsed = time.time() - start
+ 
+diff --git a/scripts/crawl_xhs.py b/scripts/crawl_xhs.py
+index 73a4839..bf64da1 100644
+--- a/scripts/crawl_xhs.py
++++ b/scripts/crawl_xhs.py
+@@ -206,8 +206,10 @@ def find_blogger(client, keyword):
+             print(f"  ℹ️ search_users 无结果，回退到 search_notes")
+             if hasattr(client, '_router'):
+                 client._router.reset_category_cache("search")
+-    except Exception as e:
+-        print(f"  ⚠️ search_users 调用失败({e})，回退到 search_notes")
++    except Exception as e:
++        if getattr(e, "status_code", None) in {401, 402}:
++            raise
++        print(f"  ⚠️ search_users 调用失败({e})，回退到 search_notes")
+         if hasattr(client, '_router'):
+             client._router.reset_category_cache("search")
+ 
+@@ -258,7 +260,7 @@ def find_blogger(client, keyword):
+ # ----------------------------------------------------------
+ # Step 2: 获取主页信息 + 笔记列表
+ # ----------------------------------------------------------
+-def get_profile(client, user_id, xsec_token, max_notes=80):
++def get_profile(client, user_id, xsec_token, max_notes=80, buffer_notes=10):
+     """获取博主主页信息和笔记列表（TikHub Web API）"""
+     print(f"\n📋 获取主页信息...")
+     
+@@ -342,8 +344,8 @@ def get_profile(client, user_id, xsec_token, max_notes=80):
+                     last_cursor = c
+             
+             # 已达缓冲上限，无需继续翻页
+-            if len(notes) >= max_notes + 10:
+-                print(f"  已获取 {len(notes)} 条（≥ 目标 {max_notes}+10 缓冲），停止翻页")
++            if len(notes) >= max_notes + buffer_notes:
++                print(f"  已获取 {len(notes)} 条（≥ 目标 {max_notes}+{buffer_notes} 缓冲），停止翻页")
+                 break
+ 
+             # 检查是否有下一页
+@@ -1283,7 +1285,7 @@ def _print_final_quality_report(details, stats):
+ # ----------------------------------------------------------
+ # 主流程
+ # ----------------------------------------------------------
+-def crawl_blogger(keyword=None, user_id=None, output_dir=None, token=None, is_self=False, extra_keywords=None, max_notes=80, transcript=False):
++def crawl_blogger(keyword=None, user_id=None, output_dir=None, token=None, is_self=False, extra_keywords=None, max_notes=80, transcript=False, economy=False, request_budget=0, audit_file=None):
+     """
+     完整爬取一个博主的全量数据。
+     
+@@ -1298,7 +1300,12 @@ def crawl_blogger(keyword=None, user_id=None, output_dir=None, token=None, is_se
+     Returns:
+         dict — { profile, notes_list, details, nickname, user_id }
+     """
+-    client = TikHubClient(token=token)
++    client = TikHubClient(
++        token=token,
++        economy=economy,
++        request_budget=request_budget,
++        audit_file=audit_file,
++    )
+     
+     # 定位博主
+     xsec_token = ""
+@@ -1329,7 +1336,7 @@ def crawl_blogger(keyword=None, user_id=None, output_dir=None, token=None, is_se
+     print(f"{'='*60}")
+     
+     # 获取主页
+-    profile, notes = get_profile(client, user_id, xsec_token, max_notes=max_notes)
++    profile, notes = get_profile(client, user_id, xsec_token, max_notes=max_notes, buffer_notes=0 if economy else 10)
+     
+     # 用 profile 中的真实昵称回填（修复只传 user_id 时 nickname 为空的问题）
+     real_nickname = (profile.get("userBasicInfo", {}).get("nickname") or "").strip()
+@@ -1354,7 +1361,7 @@ def crawl_blogger(keyword=None, user_id=None, output_dir=None, token=None, is_se
+         notes = search_supplement(client, search_keyword, user_id, notes, extra_keywords, max_notes=max_notes)
+ 
+     # 🔒 硬上限截断：按赞数排序后取前 max_notes+10 条（含10条缓冲，应对详情获取失败）
+-    buffer = max_notes + 10
++    buffer = max_notes + (0 if economy else 10)
+     print(f"\n⚙️  目标 {max_notes} 条 | 实际将采集至多 {buffer} 条（含10条备用缓冲，应对详情拉取偶发失败）")
+     if len(notes) > buffer:
+         sorted_notes = sorted(notes.values(), key=lambda x: x.get("likedCount", 0), reverse=True)
+@@ -1395,11 +1402,14 @@ def crawl_blogger(keyword=None, user_id=None, output_dir=None, token=None, is_se
+         details = get_all_details(client, notes, output_dir, nickname, transcript=transcript)
+ 
+         # 轮次2：数据质量自愈（自动补调缺失字段）
+-        details, quality_stats = repair_incomplete_notes(details, client)
+-
+-        # 轮次3：独立评论采集（对缺评论但 commentCount>0 的笔记调独立评论端点）
+-        details, comments_fetched = fetch_comments_batch(details, client)
+-        quality_stats["comments_fetched"] = comments_fetched
++        if economy:
++            quality_stats = {"economy_mode": True, "repaired": 0, "comments_fetched": 0}
++        else:
++            details, quality_stats = repair_incomplete_notes(details, client)
++
++            # 深度模式才调用独立评论端点；省额度模式不抓评论。
++            details, comments_fetched = fetch_comments_batch(details, client)
++            quality_stats["comments_fetched"] = comments_fetched
+ 
+         _print_final_quality_report(details, quality_stats)
+ 
+@@ -1479,7 +1489,10 @@ if __name__ == "__main__":
+     parser.add_argument("--keywords", help="领域关键词（逗号分隔），用于搜索补充。如：烘焙,食谱,探店")
+     parser.add_argument("--max-notes", type=int, default=80,
+                         help="最大爬取条数上限（默认80，用户可根据需要调大，如 --max-notes 100）")
+-    parser.add_argument("--transcript", action="store_true", help="开启视频口播转写（需要 Whisper）")
++    parser.add_argument("--transcript", action="store_true", help="开启视频口播转写（需要 Whisper）")
++    parser.add_argument("--economy", action="store_true", help="省额度模式：不加备用详情、不抓评论、不补调非核心字段")
++    parser.add_argument("--request-budget", type=int, default=0, help="TikHub HTTP 请求硬预算，0 表示不限制")
++    parser.add_argument("--audit-file", help="写入请求数量与分项统计的 JSON 文件")
+     args = parser.parse_args()
+ 
+     if not args.keyword and not args.user_id:
+@@ -1508,9 +1521,12 @@ if __name__ == "__main__":
+         token=token,
+         is_self=args.is_self,
+         extra_keywords=extra_keywords,
+-        max_notes=args.max_notes,
+-        transcript=args.transcript,
+-    )
++        max_notes=args.max_notes,
++        transcript=args.transcript,
++        economy=args.economy,
++        request_budget=args.request_budget,
++        audit_file=args.audit_file,
++    )
+     elapsed = time.time() - start
+     
+     print(f"\n{'='*60}")
+diff --git a/scripts/utils/endpoint_router.py b/scripts/utils/endpoint_router.py
+index 5639b60..88fd6a8 100644
+--- a/scripts/utils/endpoint_router.py
++++ b/scripts/utils/endpoint_router.py
+@@ -101,8 +101,14 @@ class EndpointRouter:
+                 endpoints_filename = f"{self._platform}_endpoints.json"
+             config_path = os.path.join(os.path.dirname(__file__), endpoints_filename)
+ 
+-        self._config_path = config_path
+-        self._pools = self._load_config(config_path)
++        self._config_path = config_path
++        self._pools = self._load_config(config_path)
++        owner = getattr(request_func, "__self__", None)
++        if self._platform == "xhs" and getattr(owner, "economy", False):
++            self._pools = {
++                name: ([ep for ep in endpoints if ep.get("group") == "app_v2"] or endpoints[:1])
++                for name, endpoints in self._pools.items()
++            }
+ 
+     def _load_config(self, path):
+         """加载并校验 endpoints.json"""
+diff --git a/scripts/utils/tikhub_client.py b/scripts/utils/tikhub_client.py
+index 988f069..f79c169 100644
+--- a/scripts/utils/tikhub_client.py
++++ b/scripts/utils/tikhub_client.py
+@@ -73,7 +73,7 @@ class TikHubClient:
+     CONFIG_DIR = os.path.join(os.path.expanduser("~"), ".xiaohongshu")
+     CONFIG_FILE = os.path.join(CONFIG_DIR, "tikhub_config.json")
+ 
+-    def __init__(self, token=None, base_url=None, timeout=None, platform="xhs"):
++    def __init__(self, token=None, base_url=None, timeout=None, platform="xhs", economy=False, request_budget=0, audit_file=None):
+         self.token = self._resolve_api_key(token)
+         if not self.token:
+             raise TikHubError(
+@@ -86,8 +86,13 @@ class TikHubClient:
+             )
+         self.base_url = (base_url or os.environ.get("TIKHUB_BASE_URL", DEFAULT_BASE_URL)).rstrip("/")
+         self.timeout = timeout or DEFAULT_TIMEOUT
+-        self._last_call_time = 0  # 限速用
+-        self.platform = platform.lower().strip()
++        self._last_call_time = 0  # 限速用
++        self.platform = platform.lower().strip()
++        self.economy = bool(economy)
++        self.request_budget = max(0, int(request_budget or 0))
++        self.request_count = 0
++        self.request_stats = {}
++        self.audit_file = audit_file
+ 
+         # ------ RPS 自适应限速 ------
+         self._rps_limit = self._resolve_rps_limit()
+@@ -111,7 +116,8 @@ class TikHubClient:
+         self._router = self._routers[self.platform]
+ 
+         # ------ 启动时自动探测（仅当前平台，避免调用另一平台端点）------
+-        self._router.auto_probe_and_reorder()
++        if not self.economy:
++            self._router.auto_probe_and_reorder()
+ 
+     # ----------------------------------------------------------
+     # 内部：Token 三级加载
+@@ -146,7 +152,7 @@ class TikHubClient:
+     # ----------------------------------------------------------
+     # 内部：RPS 自适应检测
+     # ----------------------------------------------------------
+-    def _resolve_rps_limit(self) -> int:
++    def _resolve_rps_limit(self) -> int:
+         """
+         三级回退确定 RPS 上限：
+           1. 环境变量 TIKHUB_RPS（用户自定义加速）
+@@ -155,7 +161,10 @@ class TikHubClient:
+         
+         用户若套餐 RPS > 10，可设 TIKHUB_RPS 环境变量覆盖默认值，系统会自动加速。
+         """
+-        env_rps = os.environ.get("TIKHUB_RPS", "").strip()
++        if self.economy:
++            return DEFAULT_RPS
++
++        env_rps = os.environ.get("TIKHUB_RPS", "").strip()
+         if env_rps:
+             try:
+                 rps = int(env_rps)
+@@ -221,7 +230,7 @@ class TikHubClient:
+             time.sleep(self._min_interval - elapsed)
+         self._last_call_time = time.time()
+ 
+-    def _request(self, method, path, params=None, retries=1, delay=2, timeout=None):
++    def _request(self, method, path, params=None, retries=1, delay=2, timeout=None):
+         """
+         发送 HTTP 请求到 TikHub API。
+ 
+@@ -246,9 +255,10 @@ class TikHubClient:
+             "User-Agent": BROWSER_UA,
+         }
+ 
+-        last_error = None
+-        for attempt in range(1 + retries):
+-            self._throttle()
++        last_error = None
++        for attempt in range(1 + retries):
++            self._record_request(path)
++            self._throttle()
+             try:
+                 if method == "POST" and params:
+                     data = json.dumps(params).encode("utf-8")
+@@ -277,8 +287,10 @@ class TikHubClient:
+                 except Exception:
+                     pass
+ 
+-                if e.code == 401:
+-                    raise TikHubError("API Token 无效或已过期，请检查 TIKHUB_API_TOKEN", status_code=401)
++                if e.code == 401:
++                    raise TikHubError("API Token 无效或已过期，请检查 TIKHUB_API_TOKEN", status_code=401)
++                elif e.code == 402:
++                    raise TikHubError("TikHub 可用余额不足", status_code=402, response_body=body)
+                 elif e.code == 403:
+                     detail_msg = "API 权限不足"
+                     try:
+@@ -334,7 +346,34 @@ class TikHubClient:
+                     time.sleep(delay)
+                     continue
+ 
+-        raise last_error or TikHubError("请求失败（未知原因）")
++        raise last_error or TikHubError("请求失败（未知原因）")
++
++    def _record_request(self, path):
++        if self.request_budget and self.request_count >= self.request_budget:
++            raise TikHubError(
++                f"TikHub 请求预算已用完（{self.request_count}/{self.request_budget}）",
++                status_code=429,
++            )
++        self.request_count += 1
++        if "comment" in path:
++            category = "comments"
++        elif "note_detail" in path or "note_info" in path or "feed_notes" in path:
++            category = "detail"
++        elif "search" in path:
++            category = "search"
++        else:
++            category = "profile"
++        self.request_stats[category] = self.request_stats.get(category, 0) + 1
++        if self.audit_file:
++            audit_path = os.path.abspath(self.audit_file)
++            os.makedirs(os.path.dirname(audit_path), exist_ok=True)
++            with open(audit_path, "w", encoding="utf-8") as handle:
++                json.dump(
++                    {"request_count": self.request_count, "request_stats": self.request_stats},
++                    handle,
++                    ensure_ascii=False,
++                    indent=2,
++                )
+ 
+     # ----------------------------------------------------------
+     # 内部：多平台池路由（dy_ 前缀 → 抖音路由器，其余 → XHS 路由器）
+warning: in the working copy of 'scripts/crawl_douyin.py', LF will be replaced by CRLF the next time Git touches it
