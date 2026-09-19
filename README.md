@@ -1,94 +1,141 @@
 # KOL Video Workspace
 
-一个可自行部署的内容工作区：管理产品 Brief、爆文素材与公式、博主蒸馏和合作项目，并在人工确认后生成脚本。
+> 面向品牌方、达人和内容乙方的内容沟通工作台：把产品 Brief、爆文拆解和博主资料，整理成可解释、可反馈、可交付的内容方案。
 
-本仓库使用 [MIT License](LICENSE)。每次部署都是独立工作区：数据、账号、模型 Key、飞书授权与上传文件都只属于部署者，不会连接作者或其他人的服务器。
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-## 能做什么
+## 先了解这个项目
 
-- 产品 Brief：完整保存原文；只提取名称、品牌、型号等字段用于整洁选择。
-- 爆文库：手动录入，或导入 TXT、MD、DOCX、PDF、HTML；人工审核后将有来源的爆文规律加入公式库。
-- 博主库：手动录入或导入报告；可选配置 TikHub 后自动采集公开内容并蒸馏。未配置也不影响其他功能。
-- 合作项目：分别选择产品、已批准博主与爆文内容公式，再生成并人工调整策略、分镜和导出文件。
-- 权限：管理员、编辑、项目成员。可选设置 `APP_REGISTRATION_TOKEN` 允许成员自行注册，默认是项目成员。
+这不是一个只让 AI 生成文案的工具，也不是由作者运营的在线 SaaS。它解决的是品牌内容协作中的一个具体问题：
 
-## 本机启动（Docker Compose）
+- 品牌 Brief、爆文报告和博主资料分散在不同文档里；
+- 原始报告经常被 AI 压缩成套话，标题、分点和证据难以追溯；
+- 品牌方需要花很多时间解释“想要什么”，达人或乙方仍然不知道如何落地；
+- 公式、产品卖点和植入策略容易混在一起，增加沟通成本。
 
-1. 克隆本仓库：
+工作区把资料分成三层：
 
-   ```bash
-   git clone https://github.com/kleeeee938-star/kol-video-workspace.git
-   cd kol-video-workspace
-   ```
+```text
+原始资料       产品 Brief / 爆文报告 / 博主资料
+     ↓
+内容观察       标签 / 爆文结构 / 产品植入观察
+     ↓
+品牌交付       达人内容简报 / 执行脚本 / PDF / DOCX
+```
 
-2. 复制配置并生成两个不同的随机值：
+## 适合谁
 
-   ```bash
-   cp .env.example .env
-   ```
+- **品牌方**：快速把品牌要求整理成达人能执行的内容简报；
+- **内容团队**：沉淀爆文规律、产品植入方式和博主表达特征；
+- **达人或乙方**：在明确边界和参考依据下接收任务、反馈和修改；
+- **自托管用户**：使用自己的数据库、模型 Key 和资料，不与其他部署共享。
 
-   设置 `APP_SETUP_TOKEN` 和 `APP_ENCRYPTION_KEY`。例如可用密码管理器生成随机字符串。不要提交 `.env`。
+## 核心工作流
 
-3. 启动：
+1. 上传产品 Brief、爆文拆解报告或博主资料；
+2. 保留原始文件和原始正文，不让模型摘要覆盖事实来源；
+3. 提取内容大类、内容方向、爆文类型和可核验的结构观察；
+4. 多篇报告积累后，归纳可复用的爆文公式和产品植入策略；
+5. 创建品牌项目，系统根据目标和资料自动匹配参考资产；
+6. 生成“达人内容简报 + 执行脚本”；
+7. 品牌方可以整份或分段反馈，系统保留版本历史；
+8. 导出 PDF 简报和 DOCX 脚本，交付给达人或乙方。
 
-   ```bash
-   docker compose up --build
-   ```
+## 主要模块
 
-4. 打开 `http://localhost:8000`，用 `APP_SETUP_TOKEN` 创建第一位管理员。
+### 产品库
 
-Compose 会创建自己的 `workspace_data` 持久卷，保存路径为容器内 `/app/app/data`。停止或更新容器不会删除这个卷。
+完整保存 Brief 原文，同时提取产品名、品牌、型号等字段，供项目和脚本生成使用。
+
+### 爆文库
+
+支持 TXT、Markdown、DOCX、PDF、HTML、粘贴内容和飞书导入。原始拆解报告与原文/口播稿分开保存；单篇报告先形成结构观察，多篇报告才归纳正式公式。
+
+### 博主库
+
+支持主页链接、小红书 ID、外部报告和人工样本。配置 TikHub 后可以采集公开内容并进行蒸馏；未配置时仍可手动管理资料。
+
+### 品牌项目
+
+项目页面向品牌沟通，而不是要求用户理解复杂的公式配置。输入产品、达人和目标后，系统自动生成内容简报与执行脚本，并展示参考依据。
+
+### 反馈与版本
+
+整份或分段反馈都会创建新版本，旧版本可以查看和恢复，避免一次修改覆盖原稿。
+
+## 如何查看这个项目
+
+### 只想了解产品
+
+可以直接阅读代码结构、README 和测试，不需要配置模型或飞书。仓库不提供公共线上实例，避免把任何团队资料放到共享环境中。
+
+### 想自己运行
+
+下面的命令会在**你自己的电脑**启动一个独立实例：
+
+```bash
+git clone https://github.com/kleeeee938-star/kol-video-workspace.git
+cd kol-video-workspace
+cp .env.example .env
+```
+
+编辑 `.env`，至少设置两个随机值：
+
+```text
+APP_SETUP_TOKEN=请自行生成的一次性管理员设置口令
+APP_ENCRYPTION_KEY=请自行生成的加密密钥
+```
+
+然后启动：
+
+```bash
+docker compose up --build
+```
+
+启动完成后，在**同一台电脑**的浏览器打开：
+
+```text
+http://localhost:8000
+```
+
+这里的 `localhost` 不是公共网址，只表示“当前电脑正在运行的服务”。其他人不能直接打开你的 localhost；如果要让别人访问，需要部署到 Railway 或其他服务器并使用它生成的公网域名。
+
+Compose 会创建只属于这个实例的 `workspace_data` 持久卷，容器重启或更新不会自动删除数据。
 
 ## 部署到 Railway
 
-1. Fork 本仓库到你自己的 GitHub 账号，再在 Railway 从该仓库创建服务。
-2. 在服务中添加 Volume，挂载路径填写 `/app/app/data`。
-3. 在 Railway Variables 中设置至少：
+适合需要一个可从外部访问的独立实例：
 
-   ```text
-   DATA_ROOT=/app/app/data
-   APP_SETUP_TOKEN=<你生成的随机值>
-   APP_ENCRYPTION_KEY=<另一个随机值>
-   APP_ENV=production
-   ```
+1. Fork 本仓库到你自己的 GitHub 账号；
+2. 在 Railway 从自己的仓库创建服务；
+3. 添加 Volume，挂载到 `/app/app/data`；
+4. 设置 `DATA_ROOT=/app/app/data`、`APP_SETUP_TOKEN`、`APP_ENCRYPTION_KEY` 和 `APP_ENV=production`；
+5. 点击 **Generate Domain**，得到一个可分享的公网地址；
+6. 打开该公网地址，用设置口令创建第一位管理员。
 
-4. 使用 Railway 的 **Generate Domain** 或自己的域名；若要使用飞书 OAuth，再将它填入 `PUBLIC_URL`。
-5. 部署成功后打开域名，创建第一位管理员。
+Railway、服务器、模型服务和第三方采集服务的费用由部署者自行承担。本仓库不会替部署者保管数据或密钥。
 
 ## 可选集成
 
-- `LLM_API_KEY`、`LLM_BASE_URL`、`LLM_MODEL`：任意 OpenAI 兼容模型服务。未配置时，录入、浏览和管理资料仍可用；调用分析或生成时会显示配置提示。
-- `DASHSCOPE_API_KEY`：保留兼容读取，供已有通义千问部署使用。
-- `FEISHU_APP_ID`、`FEISHU_APP_SECRET`、`PUBLIC_URL`：启用私密飞书 Docx/Wiki OAuth 导入。未配置时可以继续使用文件和粘贴导入；公开飞书链接也可按应用提示尝试导入。
-- `TIKHUB_API_TOKEN`：启用自动博主公开内容采集。它是可选且可能收费；默认省额度模式、缓存复用和请求预算会降低重复请求。没有 Key 时不会自动采集。
+- `LLM_API_KEY`、`LLM_BASE_URL`、`LLM_MODEL`：启用分析和生成；未配置时仍可手动录入、浏览和管理资料；
+- `FEISHU_APP_ID`、`FEISHU_APP_SECRET`、`PUBLIC_URL`：启用私密飞书文档导入；
+- `TIKHUB_API_TOKEN`：启用博主公开内容采集，可能产生第三方费用；
+- `WHISPER_MODEL`：启用口播转写。
 
-## 怎样让别人使用
+所有集成均由部署者自行配置。不要把 `.env`、Token、数据库或上传文件提交到 Git。
 
-有两种不同方式：
+## 数据与隐私
 
-1. **共享同一个团队工作区**：把你自己部署后的地址发给受信任的合作方，并私下提供 `APP_REGISTRATION_TOKEN`（若已配置）。他们会看到该实例中已批准的团队资产；管理员可以调整其权限。
-2. **独立使用**：把这个 GitHub 仓库链接发给外部用户。对方按上面的 Docker 或 Railway 步骤自行部署，使用自己的模型、飞书和 TikHub 配置；他们的数据与密钥不会进入你的实例。
+- 每个部署实例使用自己的 SQLite、上传目录和持久卷；
+- 不连接作者或其他用户的数据库；
+- 未登录用户不能读取业务数据；
+- 工作区导出不会包含密码哈希、登录会话、OAuth Token、模型 Key 或设置口令；
+- 真实产品资料、真实爆文报告和团队域名不包含在公开仓库中。
 
-这不是由本项目作者运营的多租户 SaaS：没有公共注册、默认 API Key、遥测或后台数据同步。
+## 项目状态
 
-## 数据与备份
+这是一个可自托管的公开版本，适合作为产品原型、内部内容工作台或作品集案例使用。它不提供作者运营的公共 SaaS，也不默认提供模型、飞书或 TikHub 配额。
 
-- SQLite、上传文件和运行产物都位于 `/app/app/data`，不作为静态文件或公网数据库端口暴露。
-- 管理员可从应用导出工作区 ZIP；导出不会包含密码哈希、登录会话、OAuth Token、LLM Key、设置口令或加密密钥。
-- v1 不支持网页恢复导出包；Docker 用户可直接备份自己的持久卷。
+## License
 
-## 本地开发
-
-```bash
-python -m venv .venv
-.venv/Scripts/pip install -r requirements-dev.txt
-.venv/Scripts/uvicorn app.main:app --port 8000 --reload
-```
-
-macOS/Linux 请将 `.venv/Scripts/` 换成 `.venv/bin/`。
-
-## 安全提示
-
-- 从未把真实产品资料、数据库、上传文件或 `.env` 放入公开仓库。
-- 不要把你的 Token、密码、飞书密钥或 Railway 域名提交到 Git。
-- 若开放同一个实例给外部协作方，请把他们视为该工作区的数据成员；需要隔离时让对方自行部署独立实例。
+[MIT License](LICENSE)
